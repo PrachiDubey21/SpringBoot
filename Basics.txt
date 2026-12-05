@@ -4184,3 +4184,419 @@ Important Points
 6. It helps maintain data consistency when an operation fails.
 
 ----------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------
+
+Spring Security is a framework in Spring used to secure Java applications by 
+managing authentication and authorization. It helps protect APIs, web pages 
+and application resources from unauthorized access.
+
+In simple terms, it controls who can access your application and what they are 
+allowed to do.
+
+1. What does Spring Security do?
+Spring Security mainly handles two things:
+- Authentication: Verifies who the user is.
+- Authorization: Determines what the authenticated user is allowed to access.
+
+
+Why do we use Spring Security?
+- Protects application endpoints from unauthorized access.
+- Provides authentication and authorization mechanisms.
+- Supports role-based access control.
+- Supports password encoding.
+- Supports session-based and token-based security, including JWT-based setups.
+- Provides protection against common security attacks, including CSRF.
+
+------------------------------------------------------------------------------
+
+Assets
+Definition: Assets are the valuable resources of an application or system that need to be protected from unauthorized access, modification, loss or destruction.
+Examples of assets
+- User credentials (username and passwords).
+- Personal user information.
+- Database records.
+- Financial information.
+- Application source code.
+- Authentication tokens (JWT).
+
+data asset , operational asset , security asset , infra asset , 
+availability asset 
+
+
+
+
+Threat
+Definition: A threat is a potential event, action or circumstance that can exploit a vulnerability and cause damage to an asset.
+Examples of threats
+- Unauthorized access to user accounts.
+- Data theft.
+- SQL injection.
+- Password theft.
+- Data modification by an unauthorized user.
+- Denial of Service (DoS).
+
+
+
+
+Trust Boundary
+Definition: A trust boundary is a point or area in a system where the level
+ of trust changes, and security checks are required when information or 
+ requests cross that boundary.
+
+It separates areas with different levels of trust, such as an external user and the internal application.
+Examples
+- The boundary between a user's browser and the backend server.
+- The boundary between an external API and your application.
+- The boundary between an application and its database.
+
+----------------------------------------------------------------------------
+
+1. Identity
+
+Definition: Identity refers to the information that uniquely identifies 
+a user in an application.
+- Represents who the user is.
+- Usually associated with a unique username, email or user ID.
+- Helps distinguish one user from another.
+
+Example: A user with username prachi123 has a unique identity in the application.
+
+
+
+2. Credentials
+
+Definition: Credentials are the pieces of information provided by a user
+ to prove their identity during authentication.
+- Used to verify the user's identity.
+- Can include passwords, OTPs, API keys or certificates.
+- Passwords should be stored securely using hashing.
+
+Example: Username: prachi123, Password: mypassword.
+
+
+
+3. Principal
+
+Definition: A principal represents the currently authenticated user or entity 
+within the security system.
+- Represents the identity of the authenticated user.
+- Can contain username and other user details.
+- In Spring Security, it is available through the Authentication object.
+- It can be represented by a username or a UserDetails object.
+
+Example: After successful login, Spring Security identifies the logged-in user as prachi123.
+
+
+
+4. Authorities
+
+Definition: Authorities represent the specific permissions or privileges 
+granted to an authenticated user.
+- Define what actions a user is allowed to perform.
+- Usually represented as strings in Spring Security.
+- Commonly use the prefix ROLE_ for role-based authorities, although not every authority is a role.
+- Used during authorization checks.
+
+Examples:
+- ROLE_ADMIN
+- ROLE_USER
+- READ_ACCOUNT
+- DELETE_ACCOUNT
+
+
+
+5. Roles
+
+Definition: Roles are a group or category of authorities assigned to users 
+based on their responsibilities in an application.
+- Define the user's responsibility or access category.
+- Simplify authorization management.
+- A user can have multiple roles.
+- In Spring Security, roles are commonly represented by authorities prefixed with ROLE_.
+
+Examples:
+Role	   Access
+ADMIN	   Manage users and delete records
+USER	   View personal account details
+MANAGER	   View reports and manage employees
+
+Remember: Every role is represented as an authority in Spring Security, 
+but every authority is not necessarily a role.
+
+
+
+6. Permission
+
+Definition: Permission refers to the specific action or operation that a 
+user is allowed to perform on a resource.
+- Defines what operation a user can perform.
+- Can be assigned directly or through roles.
+- Helps implement fine-grained access control.
+
+Examples:
+- Read account details.
+- Update profile.
+- Delete a user.
+- Transfer money.
+
+Difference between role and permission:
+- Role defines who the user is in terms of responsibilities.
+- Permission defines what the user can do.
+
+
+
+7. Authentication
+
+Definition: Authentication is the process of verifying the identity of a user 
+using their credentials.
+- Checks whether the provided credentials are valid.
+- Usually happens during login.
+- Successful authentication establishes the user's identity.
+- Failed authentication results in access being rejected.
+
+Example: A user enters their username and password. Spring Security verifies 
+the credentials and authenticates the user if they are valid.
+
+
+
+8. Security Control
+
+Definition: Security controls are mechanisms or measures implemented to 
+protect an application, its data and resources from security threats.
+- Prevent unauthorized access.
+- Protect sensitive information.
+- Detect suspicious activities.
+- Reduce security risks.
+
+Examples:
+- Authentication using username and password.
+- Authorization using roles and permissions.
+- Password encryption/hashing.
+- JWT token validation.
+- CSRF protection.
+- Input validation.
+
+
+9. SecurityContextHolder
+
+Definition: SecurityContextHolder is a core Spring Security class that stores 
+the security context of the currently active user.
+- Provides access to the current user's authentication information.
+- Stores the SecurityContext.
+- The SecurityContext contains the Authentication object.
+- The Authentication object contains the principal, credentials and authorities.
+- By default, Spring Security uses a ThreadLocal strategy to store the context.
+
+Example:
+
+
+Authentication authentication =
+    SecurityContextHolder.getContext().getAuthentication();
+
+String username = authentication.getName();
+System.out.println(username);
+
+
+This retrieves the username of the currently authenticated user.
+
+-------------------------------------------------------------------------              ┌──────────────────────────┐
+              │      Authentication      │
+              └────────────┬─────────────┘
+                           │
+                           ▼
+       ┌────────────────────────────────────┐
+       │       Authentication Request       │
+       └────────────────────────────────────┘
+
+          principal    = "Aditya"
+          credentials  = "raw-password"
+          authorities  = []
+          authenticated = false
+
+                           │
+                           ▼
+
+       ┌────────────────────────────────────┐
+       │      Authentication Principal      │
+       └────────────────────────────────────┘
+
+          principal    = UserDetails("Aditya")
+          credentials  = null
+          authorities  = [COURSE_READ,
+                           COURSE_UPDATE]
+          authenticated = true
+
+------------------------------------------------------------------------
+
+1. Stateful Authentication
+
+Definition: Stateful authentication is an authentication mechanism in which 
+the server maintains the user's session information after successful login.
+
+Important Points
+1. Server creates a session after successful authentication.
+2. Session information is stored on the server.
+3. A unique Session ID is generated and generally sent to the client through a cookie.
+4. The client sends the Session ID with subsequent requests.
+5. Server uses the Session ID to identify the authenticated user.
+6. User does not need to log in again for every request while the session remains valid.
+7. Session can expire or be invalidated during logout.
+
+
+       USER LOGIN
+            |
+            v
+    AUTHENTICATION
+            |
+            v
+     CREATE SESSION
+            |
+            v
+   STORE SESSION ON SERVER
+            |
+            v
+   SEND SESSION ID TO CLIENT
+            |
+            v
+    CLIENT SENDS REQUEST
+            |
+            v
+   SESSION ID SENT TO SERVER
+            |
+            v
+    SERVER VALIDATES SESSION
+            |
+            v
+       ACCESS GRANTED
+
+post/login -> username and password extracted -> credentialsauthenticated
+-> authentication created -> SecurityContext created -> SecurityContext saved
+in HttpSession -> Session cookie returned 
+
+get/profile -> cookie:JSessionID=ABC123 -> Session Loaded -> SecurityContext loaded
+-> Authentication placed in SecurityContextHolder -> Authorization performed 
+-> controller executes -> SecurityContextHolder cleared
+
+
+
+
+
+2. Stateless Authentication
+
+Definition: Stateless authentication is an authentication mechanism in which 
+the server does not maintain session information for individual users. 
+Each request carries the information required to authenticate the user.
+Important Points
+1. Server does not maintain a user session.
+2. Each request is authenticated independently.
+3. Commonly uses JWT (JSON Web Token).
+4. After login, the server generates a token.
+5. Client stores the token and sends it with subsequent requests.
+6. Server validates the token for every request.
+7. No server-side session is required to maintain the user's login state.
+
+       USER LOGIN
+            |
+            v
+    AUTHENTICATION
+            |
+            v
+      GENERATE JWT
+            |
+            v
+    SEND TOKEN TO CLIENT
+            |
+            v
+    CLIENT SENDS REQUEST
+            |
+            v
+       SEND JWT TOKEN
+            |
+            v
+    SERVER VALIDATES TOKEN
+            |
+            v
+       ACCESS GRANTED
+
+Get/profile -> Authorization:Bearer token -> token extracted
+-> token authenticated -> authentication created -> SecurityContext created 
+-> Authentication placed in SecurityContextHolder -> Authorization performed
+-> Controller Executes -> SecurityContextHolder cleared -> 
+no authentication saved in HTTP session 
+
+
+
+
+
+1. Self-Contained Token
+
+Definition: A self-contained token is a token that carries the required user 
+information and claims within itself. The server can validate and extract 
+this information without looking up the token in a session database.
+
+Important Points
+1. Contains user information and other claims inside the token.
+2. Commonly implemented using JWT (JSON Web Token).
+3. Can contain username, user ID, roles and permissions.
+4. Usually digitally signed to ensure integrity and authenticity.
+5. Server validates the signature and checks token expiration.
+6. Does not require a database lookup for every token validation.
+7. Commonly used in stateless authentication.
+
+
+
+
+
+
+2. Opaque Token
+
+Definition: An opaque token is a token that does not expose user information 
+or authentication details directly. It is simply a unique random string 
+that refers to information stored on the server or authorization server.
+
+Important Points
+1. Does not contain readable user information.
+2. Usually consists of a random, unique string.
+3. Server needs to look up or introspect the token to validate it.
+4. User information and permissions are maintained separately.
+5. Token details are not directly readable by the client.
+6. Commonly used in OAuth 2.0 access token systems.
+7. Can be revoked by invalidating the token on the authorization server.
+
+Example
+8f7a9d2c4e6b1a5f9c3d7e2a
+
+
+
+
+Bearer Token
+
+Definition: A Bearer Token is an authentication token that grants access to a 
+protected resource to whoever possesses the token. The server does not 
+require the user to provide their username and password again when presenting 
+a valid token.
+
+In simple terms: Whoever bears (possesses) the token can use it to access the 
+protected resource.
+
+Important Points
+1. A bearer token is used to authenticate requests to protected resources.
+2. It is commonly used in OAuth 2.0 and REST APIs.
+3. The client receives the token after successful authentication.
+4. The client sends the token with every protected API request.
+5. Usually sent through the HTTP Authorization header.
+6. Anyone who obtains a valid bearer token may be able to use it.
+7. Tokens should be protected and transmitted over HTTPS.
+
+Example
+GET /api/courses HTTP/1.1
+Host: example.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+
+Here:
+- Authorization is the HTTP header.
+- Bearer specifies the authentication scheme.
+- The remaining string is the access token.
+
+------------------------------------------------------------------------------
