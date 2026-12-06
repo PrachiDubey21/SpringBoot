@@ -4600,3 +4600,73 @@ Here:
 - The remaining string is the access token.
 
 ------------------------------------------------------------------------------
+
+BCrypt Password Encoder?
+BCrypt is a password-hashing algorithm designed to securely store passwords.
+
+In Spring Security, BCryptPasswordEncoder is a class that hashes passwords 
+using BCrypt.
+
+For example, suppose a user registers with:
+Password: myPassword123
+
+Instead of saving the actual password, BCrypt converts it into a hash similar to:
+$2a$10$N9qo8uLOickgx2ZMRZoMye...
+
+
+
+SALT(random string)
+A salt is a random value added to a password before hashing.
+
+Imagine two users choose the same password:
+User 1: password123
+User 2: password123
+
+
+Without salt, both passwords would produce the same hash.
+
+That makes it easier for attackers to recognize users with identical passwords 
+and use precomputed hash tables.
+
+With salt:
+User 1:
+Password + Salt A → Hash A
+
+User 2:
+Password + Salt B → Hash B
+
+
+Even though both users have the same password, their stored hashes will 
+be different.
+
+
+
+
+PEPPER (fixed string)
+A pepper is a secret value added to passwords before hashing.
+
+Unlike salt, pepper is:
+- Secret and known only to the application.
+- Usually shared across many users.
+- Stored separately from the database, such as in environment variables or a 
+  secrets manager.
+- Not stored alongside the password hash.
+
+Example:
+Password: password123
+Salt:     random value
+Pepper:   application-secret
+
+
+The application combines the password with the pepper, then hashes it using a 
+password-hashing algorithm.
+
+
+Password + Pepper + Salt
+          ↓
+        BCrypt
+          ↓
+     Password Hash
+
+
+-----------------------------------------------------------------------------
