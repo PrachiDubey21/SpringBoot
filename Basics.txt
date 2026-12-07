@@ -4670,3 +4670,186 @@ Password + Pepper + Salt
 
 
 -----------------------------------------------------------------------------
+
+Authentication Process
+
+1. Take the incoming authentication request
+   - The user sends login credentials, usually username and password.
+
+2. Ask UserDetailsService for the user
+   - Spring Security uses UserDetailsService to load the user from the database 
+   using the username.
+
+3. Get the stored encoded password
+   - The stored BCrypt password hash is retrieved from the user's record.
+   - The original raw password is never stored in the database.
+
+4. Ask PasswordEncoder whether the raw password matches
+   - PasswordEncoder.matches() compares the raw password entered by the user 
+    with the stored encoded password.
+   - If they match, password verification succeeds.
+
+5. Check account status
+   - Spring Security checks whether the account is enabled, locked, expired, or 
+   otherwise restricted.
+
+6. If successful, return an authenticated Authentication object
+   - The object contains the authenticated user's details and authorities.
+   - Spring Security stores it in the SecurityContext.
+   - The user is now authenticated and can access permitted resources.
+
+
+Incoming Authentication Request
+            ↓
+UserDetailsService loads user
+            ↓
+Get stored encoded password
+            ↓
+PasswordEncoder.matches()
+            ↓
+Check account status
+            ↓
+Authenticated Authentication object
+            ↓
+SecurityContext
+
+
+------------------------------------------------------------------------------
+┌──────────────────────────────────┐
+│ Username + Raw Password          │
+└────────────────┬─────────────────┘
+                 ↓
+┌──────────────────────────────────┐
+│ DaoAuthenticationProvider       │
+└────────┬─────────────────┬───────┘
+         ↓                 ↓
+┌──────────────────┐  ┌────────────────────┐
+│ UserDetailsService│  │ PasswordEncoder    │
+└────────┬─────────┘  └─────────┬──────────┘
+         ↓                      ↓
+┌──────────────────┐  ┌────────────────────┐
+│ UserRepository   │  │ BCryptPassword     │
+│                  │  │ Encoder            │
+└────────┬─────────┘  └─────────┬──────────┘
+         ↓                      │
+┌──────────────────┐            │
+│ Find user by     │            │
+│ username         │            │
+└────────┬─────────┘            │
+         ↓                      │
+┌──────────────────┐            │
+│ Return UserDetails│           │
+│ with encoded pwd │            │
+└────────┬─────────┘            │
+         └──────────┬───────────┘
+                    ↓
+┌──────────────────────────────────┐
+│ PasswordEncoder.matches()        │
+│ rawPassword, encodedPassword     │
+└────────────────┬─────────────────┘
+                 ↓
+        ┌─────────────────┐
+        │ Password matches?│
+        └───────┬─────────┘
+          Yes   │   No
+           ↓    │    ↓
+┌─────────────────────┐  ┌────────────────────┐
+│ Check account status│  │ Authentication     │
+└──────────┬──────────┘  │ Exception          │
+           ↓             └────────────────────┘
+┌─────────────────────┐
+│ Return authenticated│
+│ Authentication      │
+│ object              │
+└─────────────────────┘
+
+--------------------------------------------------------------------------
+┌──────────────────────────────────────────────────────────────┐
+│                         CLIENT                               │
+│  Sends HTTP Request (URL, Method, Headers, Body, Cookies)    │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                    TOMCAT SERVER                             │
+│  Receives the HTTP request and passes it into the web        │
+│  application's Servlet Filter chain.                         │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                  SERVLET FILTERS                             │
+│  General application filters (Filter 1, Filter 2, Filter 3)  │
+│  Process the request before it reaches the DispatcherServlet.│
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                 DELEGATINGFILTERPROXY                        │
+│  Spring Security entry point in the Servlet Filter chain.     │
+│  Delegates the request to Spring's FilterChainProxy.         │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                   FILTERCHAINPROXY                           │
+│  Acts as the central manager of Spring Security filters.     │
+│  Selects the matching SecurityFilterChain for the request.   │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│              SECURITY FILTER CHAIN SELECTION                 │
+│  Multiple SecurityFilterChains can be configured for         │
+│  different APIs, URLs, or request patterns.                 │
+│  The first matching chain is selected.                      │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                SELECTED SECURITY FILTER CHAIN                │
+│  Contains its own ordered internal security filters.        │
+│  Each filter performs a specific security responsibility.    │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│             1. EXPLOIT PROTECTION FILTERS                    │
+│  Protect against common web attacks and security risks.      │
+│  Example: CSRF protection, security headers.                 │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│               2. AUTHENTICATION FILTERS                      │
+│  Extract credentials or authentication tokens from the       │
+│  request and attempt to authenticate the user.              │
+│  Example: Username/password, Basic Auth, JWT authentication. │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│             3. EXCEPTION HANDLING BOUNDARY                   │
+│  Handles security exceptions from downstream filters.       │
+│  Authentication failures and access-denied errors are        │
+│  converted into appropriate HTTP responses.                  │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                4. AUTHORIZATION FILTER                       │
+│  Checks whether the authenticated user has permission       │
+│  to access the requested endpoint or resource.              │
+│  Example: Role, authority, or permission checks.             │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                    DISPATCHERSERVLET                         │
+│  Spring MVC's front controller.                              │
+│  Receives the request after the Servlet filter chain        │
+│  allows it to proceed.                                       │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                      CONTROLLER                              │
+│  Handles the matched endpoint and executes application       │
+│  logic by calling services and repositories.                │
+└──────────────────────────────┬───────────────────────────────┘
+                               ↓
+┌──────────────────────────────────────────────────────────────┐
+│                     HTTP RESPONSE                            │
+│  The response travels back through the filter chain         │
+│  and is returned to the client.                             │
+└──────────────────────────────────────────────────────────────┘
+
+--------------------------------------------------------------------------------
