@@ -4853,3 +4853,63 @@ SecurityContext
 └──────────────────────────────────────────────────────────────┘
 
 --------------------------------------------------------------------------------
+
+1. UsernamePasswordAuthenticationFilter
+
+Definition: UsernamePasswordAuthenticationFilter is a Spring Security filter 
+that authenticates users by extracting their username and password from form 
+login request parameters and passing them to the AuthenticationManager for 
+verification.
+
+- Used for form-based authentication.
+- Reads username and password from request parameters.
+- Usually handles POST /login.
+- Creates a UsernamePasswordAuthenticationToken.
+- On successful authentication, usually creates a session.
+
+
+
+2. BasicAuthenticationFilter
+
+Definition: BasicAuthenticationFilter is a Spring Security filter that 
+authenticates users by extracting Base64-encoded username and password 
+credentials from the HTTP Authorization header and passing them to the 
+AuthenticationManager for verification.
+
+- Used for HTTP Basic authentication.
+- Reads credentials from the Authorization header.
+- Credentials are sent as Base64-encoded username:password.
+- Client sends credentials with each request.
+- Commonly used for APIs and Postman testing.
+
+
+Main difference: UsernamePasswordAuthenticationFilter reads credentials from 
+form parameters, whereas BasicAuthenticationFilter reads credentials from the
+ HTTP Authorization header. Both use the same authentication provider to verify 
+ the credentials.
+
+
+---------------------------------------------------------------------------------
+
+Authentication Filter
+        |
+        v
+AuthenticationManager
+        |
+        v
+ProviderManager
+        |
+        v
+AuthenticationProvider
+        |
+        |-- DaoAuthenticationProvider
+        |       Username + Password
+        |       Loads user from database
+        |
+        |-- JWTAuthenticationProvider
+        |       Validates JWT token
+        |
+        |-- CustomOtpAuthenticationProvider
+                Validates OTP
+
+-------------------------------------------------------------------------- 
