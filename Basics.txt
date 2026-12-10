@@ -4913,3 +4913,209 @@ AuthenticationProvider
                 Validates OTP
 
 -------------------------------------------------------------------------- 
+
+------------------------------------------------------------------------------
+
+JWT (JSON Web Token) is a compact, digitally signed token used to securely transfer
+ information between a client and a server. In authentication, it is used to 
+ identify an authenticated user without requiring the user to send their username
+  and password with every request.
+
+
+
+Structure of JWT
+
+A JWT consists of three parts separated by dots (.).
+
+Header
+.
+Payload
+.
+Signature
+
+
+1. Header: Contains token type (JWT) and signing algorithm (e.g., HS256).
+
+2. Payload: Contains claims (information), such as user ID, username, role and 
+expiration time.
+
+3. Signature: Used to verify that the token has not been modified and was signed 
+using the expected key.
+
+
+
+
+
+        Client
+          |
+          | 1. Username + Password
+          v
+        Server
+          |
+          | 2. Verify Credentials
+          v
+      Database
+          |
+          | 3. User Valid
+          v
+        Server
+          |
+          | 4. Generate JWT
+          v
+        Client
+          |
+          | 5. Store JWT
+          |
+          | 6. Send JWT with requests
+          v
+        Server
+          |
+          | 7. Validate JWT
+          v
+      Protected API
+          |
+          v
+        Response
+
+
+
+Important points to remember
+1. JWT is commonly used for stateless authentication.
+2. The server does not need to store a session for every authenticated user.
+3. JWT has an expiration time (exp).
+4. JWT payload is Base64URL-encoded, not encrypted by default. Anyone possessing the token can decode its payload.
+5. The signature helps prevent unauthorized modification.
+6. Always use HTTPS to protect tokens during transmission.
+7. A JWT should not contain sensitive information like passwords.
+
+-------------------------------------------------------------------------------
+
+A session is a mechanism used to maintain a user's login state and information 
+across multiple HTTP requests. Since HTTP is a stateless protocol, the server 
+does not automatically remember previous requests. Sessions help the server 
+identify the same user across different requests.
+
+
+Why do we need sessions?
+
+Suppose you log in to an application.
+1. You enter your username and password.
+2. The server verifies your credentials.
+3. The server creates a session for you.
+4. The server generates a unique Session ID.
+5. The Session ID is sent to your browser in a cookie.
+6. Your browser sends this cookie with subsequent requests.
+7. The server uses the Session ID to identify your session and recognize you as 
+logged in.
+
+
+
+
+       Client (Browser)
+              |
+              | 1. Username + Password
+              v
+            Server
+              |
+              | 2. Verify Credentials
+              v
+           Database
+              |
+              | 3. Authentication Success
+              v
+            Server
+              |
+              | 4. Create Session
+              | 5. Generate Session ID
+              v
+       Client (Browser)
+              |
+              | 6. Store Session ID in Cookie
+              |
+              | 7. Send Cookie with Next Request
+              v
+            Server
+              |
+              | 8. Find Session using Session ID
+              v
+       User Recognized
+
+
+Important terms
+- Session: Stores information about a user's login state on the server.
+- Session ID: A unique identifier used to identify a particular session.
+- Cookie: A small piece of data stored in the browser that can carry the Session ID.
+- Session Timeout: The time after which an inactive session expires.
+- Session Invalidation: Terminating a session, usually during logout.
+
+----------------------------------------------------------------------------
+
+Base64URL is an encoding technique used to convert binary data or text into a 
+URL-safe string. It is a variation of Base64 encoding, commonly used in JWTs to 
+encode the Header and Payload.
+
+
+- Header → Base64URL encoded.
+- Payload → Base64URL encoded.
+- Signature → Generated using a signing algorithm and represented using Base64URL encoding.
+
+
+Important points
+1. Base64URL is an encoding, not encryption.
+2. Anyone can decode Base64URL data.
+3. It makes encoded data safe to transmit in URLs and HTTP headers.
+4. JWT uses Base64URL encoding for its three components.
+
+
+
+Hashing is a one-way process that converts input data into a fixed-length hash 
+value using a hashing algorithm.
+
+Why do we need it?
+- Helps verify data integrity.
+- Helps detect whether data has been modified.
+- Used in digital signatures.
+- Passwords are stored using secure password-hashing algorithms like BCrypt.
+
+
+
+
+We use Base64URL to make JWT data easy to transmit, and hashing-based signing to 
+ensure that nobody can modify the token without detection.
+
+
+--------------------------------------------------------------------------------
+
+
+In JWT, we use both Base64URL encoding and cryptographic signing 
+(which involves hashing), but for different purposes.
+
+1. Base64URL Encoding: Used to encode the Header, Payload and Signature into 
+URL-safe strings.
+
+2. Hashing / Signing: Used to generate the Signature, which helps verify that the 
+token has not been modified.
+
+
+JWT structure
+
+Header.Payload.Signature
+
+Part	   What is used?	Purpose
+Header	   Base64URL	        Encodes token type and algorithm
+Payload	   Base64URL	        Encodes user information and claims
+Signature  HMAC-SHA256 or 	Verifies authenticity and integrity
+           RSA/ECDSA signing + Base64URL
+
+
+Example: If JWT uses HS256:
+
+- Header and Payload are Base64URL encoded.
+- HMAC-SHA256 generates the signature using a secret key.
+- The signature is Base64URL encoded.
+
+Important: JWT does not encrypt its payload by default. Anyone can decode and read 
+it, but cannot modify it without invalidating the signature 
+(assuming the signing key remains secure).
+
+----------------------------------------------------------------------------------
