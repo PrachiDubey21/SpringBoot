@@ -5119,3 +5119,245 @@ it, but cannot modify it without invalidating the signature
 (assuming the signing key remains secure).
 
 ----------------------------------------------------------------------------------
+
+
+What is OAuth Login?
+Definition: OAuth 2.0 is an authorization framework that allows an application to 
+access a user's information or resources from another service without asking 
+the user to share their password with that application.
+
+For example, when you click Login with Google, your application uses Google's 
+authorization system instead of directly handling your Google password.
+
+
+
+
+Why do we use OAuth Login?
+- Users don't need to create a separate password for every application.
+- Applications don't need to handle users' Google passwords.
+- Allows secure access to information with user permission.
+- Supports third-party login, such as Google, GitHub and Facebook.
+
+
+
+
+How OAuth Login works
+Example: Login with Google.
+
+       User
+         |
+         | 1. Click Login with Google
+         v
+   Your Application
+         |
+         | 2. Redirect to Google
+         v
+    Google Login Page
+         |
+         | 3. User enters credentials
+         | 4. User grants permission
+         v
+       Google
+         |
+         | 5. Authorization Code
+         v
+   Your Application
+         |
+         | 6. Exchange code for tokens
+         v
+       Google
+         |
+         | 7. Access Token
+         v
+   Your Application
+         |
+         | 8. Access permitted resources
+         v
+       User Logged In
+
+
+
+
+Important terms
+
+1. Resource Owner: The user who owns the data.
+
+2. Client: Your application requesting access to the user's information.
+
+3. Authorization Server: The server that authenticates the user and issues 
+authorization tokens.
+
+4. Resource Server: The server that stores protected user information and 
+accepts valid access tokens.
+
+5. Access Token: A token used to access protected resources with
+granted permissions.
+
+6. Authorization Code: A temporary code exchanged for tokens.
+
+-----------------------------------------------------------------------------
+
+OpenID Connect is an identity layer built on top of OAuth 2.0 that allows 
+applications to authenticate users and obtain information about their identity 
+using an ID Token.
+
+
+- OAuth 2.0 → Authorization framework.
+- OpenID Connect → Authentication layer built on OAuth 2.0.
+- ID Token → Contains information about the logged-in user.
+- Google Login → Common example of OIDC.
+
+
+
+OIDC commonly involves three tokens:
+1. ID Token: Contains information about the authenticated user, such as their 
+identity.
+2. Access Token: Allows the application to access protected resources.
+3. Refresh Token: Can be used to obtain new access tokens without asking the user
+ to log in again.
+
+
+
+OAuth 2.0 vs OIDC
+- OAuth 2.0 → Authorization (What can you access?)
+- OIDC → Authentication (Who are you?)
+
+
+USER CLICKS "LOGIN WITH GOOGLE"
+              |
+              v
+APPLICATION REDIRECTS USER TO GOOGLE
+              |
+              v
+GOOGLE AUTHENTICATES THE USER
+(Verifies Google Account Credentials)
+              |
+              v
+USER GIVES CONSENT
+              |
+              v
+GOOGLE REDIRECTS USER TO APPLICATION
+WITH AUTHORIZATION CODE
+              |
+              v
+BACKEND SENDS AUTHORIZATION CODE
+TO GOOGLE'S TOKEN ENDPOINT
+              |
+              v
+GOOGLE VALIDATES THE REQUEST
+              |
+              v
+GOOGLE RETURNS TOKENS
+(ID TOKEN + ACCESS TOKEN + OPTIONAL REFRESH TOKEN)
+              |
+              v
+APPLICATION VALIDATES ID TOKEN
+(Signature, Issuer, Audience, Expiration)
+              |
+              v
+APPLICATION IDENTIFIES THE USER
+              |
+              v
+APPLICATION CREATES ITS OWN SESSION
+OR GENERATES ITS OWN JWT
+              |
+              v
+USER SUCCESSFULLY LOGGED IN
+              |
+              v
+USER CAN ACCESS PROTECTED RESOURCES
+
+----------------------------------------------------------------------------------
+
+USER CLICKS "LOGIN WITH GOOGLE"
+              |
+              v
+APPLICATION REDIRECTS USER TO GOOGLE
+              |
+              v
+GOOGLE AUTHENTICATES THE USER
+              |
+              v
+GOOGLE RETURNS AUTHORIZATION CODE
+              |
+              v
+BACKEND EXCHANGES AUTHORIZATION CODE
+WITH GOOGLE'S TOKEN ENDPOINT
+              |
+              v
+GOOGLE RETURNS TWO MAIN TOKENS
+              |
+       _______|_______
+       |             |
+       v             v
+    ID TOKEN     ACCESS TOKEN
+       |             |
+       v             v
+PROVES USER'S   USED TO ACCESS
+IDENTITY        PROTECTED RESOURCES
+       |             |
+       v             v
+APPLICATION    APPLICATION SENDS IT
+VALIDATES IT   TO GOOGLE APIs
+       |             |
+       v             v
+IDENTIFIES     GOOGLE VALIDATES
+THE USER       THE TOKEN
+       |             |
+       v             v
+LOGIN          RETURNS REQUESTED
+SUCCESSFUL     RESOURCE DATA
+
+--------------------------------------------------------------------------------
+
+PKCE (Proof Key for Code Exchange)
+Definition: PKCE is a security extension of OAuth 2.0 that protects the 
+Authorization Code Flow from authorization code interception attacks.
+
+It is commonly used in mobile apps, single-page applications (SPAs), and 
+other public clients.
+
+
+
+1. CLIENT GENERATES RANDOM CODE_VERIFIER
+                |
+                v
+2. CLIENT GENERATES CODE_CHALLENGE
+   (SHA-256 hash of CODE_VERIFIER)
+                |
+                v
+3. CLIENT REDIRECTS USER TO AUTHORIZATION SERVER
+   WITH CODE_CHALLENGE
+                |
+                v
+4. USER AUTHENTICATES
+                |
+                v
+5. AUTHORIZATION SERVER RETURNS
+   AUTHORIZATION CODE
+                |
+                v
+6. CLIENT SENDS AUTHORIZATION CODE
+   + ORIGINAL CODE_VERIFIER
+   TO TOKEN ENDPOINT
+                |
+                v
+7. SERVER HASHES CODE_VERIFIER
+   AND COMPARES IT WITH STORED CODE_CHALLENGE
+                |
+                v
+8. IF BOTH MATCH
+   AUTHORIZATION SERVER ISSUES TOKENS
+                |
+                v
+9. ACCESS GRANTED
+
+
+
+- Code Verifier: A randomly generated secret string created by the client.
+- Code Challenge: A transformed version of the Code Verifier, usually its SHA-256 hash.
+- Code Challenge Method: Defines how the challenge is generated (S256 is recommended).
+
+
+
+----------------------------------------------------------------------------------
