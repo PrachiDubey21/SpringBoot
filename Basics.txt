@@ -5361,3 +5361,66 @@ other public clients.
 
 
 ----------------------------------------------------------------------------------
+
+Spring Testing
+
+arrange -> Initial Input
+act -> action performed
+assertion -> expected output
+
+----------------------------------------------------------------------------------
+
+Mockito
+Mockito is a Java testing framework used to create and manage mock objects. 
+It helps us test a class without depending on its actual external dependencies.
+
+
+
+Test Double
+A Test Double is a substitute object used in place of a real dependency 
+during testing.
+
+It helps isolate the class being tested from databases, APIs, or other services.
+
+
+
+
+Dummy Object
+A Dummy Object is an object passed as an argument to a method just to satisfy its 
+requirements. It is not actually used during the test.
+
+
+
+
+Stub
+A Stub is a test object that returns predefined values when particular methods 
+are called.
+
+Example:
+when(productService.getProductById(1L))
+        .thenReturn(product);
+
+Here, whenever getProductById(1L) is called, the predefined product is returned.
+
+
+
+
+Fake
+A Fake is a working but simplified implementation of a real dependency.
+
+Example:
+- Using an H2 in-memory database instead of a production database.
+- Using a Map instead of an actual database to store data.
+
+
+
+Mock
+A Mock is a test object that simulates a dependency and allows us to define its 
+behaviour and verify its interactions.
+
+Example:
+verify(productRepository).findById(1L);
+
+This verifies that findById(1L) was called on the mock repository.
+
+-----------------------------------------------------------------------------------
