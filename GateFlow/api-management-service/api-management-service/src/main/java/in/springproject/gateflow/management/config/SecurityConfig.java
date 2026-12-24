@@ -26,7 +26,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/health", "/api/auth/login").permitAll()
                         .requestMatchers("/api/platform/**").hasRole("PLATFORM_ADMIN")
@@ -46,24 +47,39 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtEncoder jwtEncoder(@Value("${security.jwt.secret}") String secret) {
+    public JwtEncoder jwtEncoder(
+            @Value("${security.jwt.secret}") String secret) {
+
         SecretKey secretKey = new SecretKeySpec(
                 secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        return NimbusJwtEncoder.withSecretKey(secretKey).algorithm(MacAlgorithm.HS256).build();
+
+        return NimbusJwtEncoder.withSecretKey(secretKey)
+                .algorithm(MacAlgorithm.HS256)
+                .build();
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(@Value("${security.jwt.secret}") String secret) {
+    public JwtDecoder jwtDecoder(
+            @Value("${security.jwt.secret}") String secret) {
+
         SecretKey secretKey = new SecretKeySpec(
                 secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        return NimbusJwtDecoder.withSecretKey(secretKey).macAlgorithm(MacAlgorithm.HS256).build();
+
+        return NimbusJwtDecoder.withSecretKey(secretKey)
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
     }
 
     private Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
         return jwt -> {
             String role = jwt.getClaimAsString("role");
-            return new JwtAuthenticationToken(jwt,
-                    Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role)), jwt.getSubject());
+
+            return new JwtAuthenticationToken(
+                    jwt,
+                    Collections.singletonList(
+                            new SimpleGrantedAuthority("ROLE_" + role)),
+                    jwt.getSubject()
+            );
         };
     }
 }

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/health")
 public class HealthController {
 
-    public final HealthService healthService;
+    private final HealthService healthService;
 
     public HealthController(HealthService healthService) {
         this.healthService = healthService;
