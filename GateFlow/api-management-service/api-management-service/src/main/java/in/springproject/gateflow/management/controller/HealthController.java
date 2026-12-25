@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDateTime;
+
 @RestController
 @RequestMapping("/health")
 public class HealthController {
@@ -19,14 +21,15 @@ public class HealthController {
 
     @GetMapping
     public ResponseEntity<HealthResponse> health() {
-
         String dbStatus = healthService.getHealth();
+
+        String serviceStatus = "UP";
 
         return ResponseEntity.ok(
                 new HealthResponse(
-                        "API Management Service",
-                        "Health check for API Management Service",
-                        dbStatus
+                        serviceStatus,
+                        dbStatus,
+                        LocalDateTime.now()
                 )
         );
     }

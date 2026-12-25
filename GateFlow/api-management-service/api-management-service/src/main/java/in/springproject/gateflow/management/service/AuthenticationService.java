@@ -46,7 +46,8 @@ public class AuthenticationService {
             throw invalidCredentials();
         }
 
-        if (user.getOrganization() != null && user.getOrganization().getStatus() != OrganizationStatus.ACTIVE) {
+        if (user.getOrganization() != null
+                && user.getOrganization().getStatus() != OrganizationStatus.ACTIVE) {
             throw new ApiException(HttpStatus.FORBIDDEN, "The organization is not active");
         }
 
