@@ -41,11 +41,11 @@ public class RouteService {
     private final ObjectMapper objectMapper;
 
     public RouteService(ApiRouteRepository apiRouteRepository,
-                        RouteConfigurationVersionRepository versionRepository,
-                        ControlPlaneAuditRecordRepository auditRecordRepository,
-                        TenantContext tenantContext,
-                        AuditService auditService,
-                        ObjectMapper objectMapper) {
+            RouteConfigurationVersionRepository versionRepository,
+            ControlPlaneAuditRecordRepository auditRecordRepository,
+            TenantContext tenantContext,
+            AuditService auditService,
+            ObjectMapper objectMapper) {
         this.apiRouteRepository = apiRouteRepository;
         this.versionRepository = versionRepository;
         this.auditRecordRepository = auditRecordRepository;
@@ -175,11 +175,11 @@ public class RouteService {
         return response;
     }
 
+    // Gateway methods
     @Transactional(readOnly = true)
     public List<RouteResponse> findAllActiveForGateway() {
         return toResponses(
-                apiRouteRepository.findAllByActiveTrueAndOrganizationStatus(OrganizationStatus.ACTIVE)
-        );
+                apiRouteRepository.findAllByActiveTrueAndOrganizationStatus(OrganizationStatus.ACTIVE));
     }
 
     private ApiRoute getOwnedRoute(Long id, Long organizationId) {
@@ -290,8 +290,7 @@ public class RouteService {
         version.setVersionNumber(route.getConfigurationVersion());
         version.setChangeType(changeType);
         version.setConfigurationSnapshot(
-                objectMapper.writeValueAsString(RouteResponse.from(route))
-        );
+                objectMapper.writeValueAsString(RouteResponse.from(route)));
         version.setCreatedAt(LocalDateTime.now());
 
         versionRepository.save(version);
