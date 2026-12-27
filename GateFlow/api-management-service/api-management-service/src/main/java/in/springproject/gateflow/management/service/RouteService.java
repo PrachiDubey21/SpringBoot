@@ -1,3 +1,4 @@
+
 package in.springproject.gateflow.service;
 
 import in.springproject.gateflow.dto.requestDto.HeaderRuleRequest;
@@ -12,14 +13,17 @@ import in.springproject.gateflow.entity.Organization;
 import in.springproject.gateflow.entity.OrganizationStatus;
 import in.springproject.gateflow.entity.RouteConfigurationVersion;
 import in.springproject.gateflow.entity.RouteHeaderRule;
+import in.springproject.gateflow.event.GatewayConfigurationEventService;
 import in.springproject.gateflow.exception.ApiException;
 import in.springproject.gateflow.repository.ApiRouteRepository;
 import in.springproject.gateflow.repository.ControlPlaneAuditRecordRepository;
 import in.springproject.gateflow.repository.RouteConfigurationVersionRepository;
+
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
@@ -39,19 +43,23 @@ public class RouteService {
     private final TenantContext tenantContext;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
+    private final GatewayConfigurationEventService configurationEventService;
 
     public RouteService(ApiRouteRepository apiRouteRepository,
-            RouteConfigurationVersionRepository versionRepository,
-            ControlPlaneAuditRecordRepository auditRecordRepository,
-            TenantContext tenantContext,
-            AuditService auditService,
-            ObjectMapper objectMapper) {
+                        RouteConfigurationVersionRepository versionRepository,
+                        ControlPlaneAuditRecordRepository auditRecordRepository,
+                        TenantContext tenantContext,
+                        AuditService auditService,
+                        ObjectMapper objectMapper,
+                        GatewayConfigurationEventService configurationEventService) {
+
         this.apiRouteRepository = apiRouteRepository;
         this.versionRepository = versionRepository;
         this.auditRecordRepository = auditRecordRepository;
         this.tenantContext = tenantContext;
         this.auditService = auditService;
         this.objectMapper = objectMapper;
+        this.configurationEventService = configurationEventService;
     }
 
     @Transactional
@@ -63,22 +71,37 @@ public class RouteService {
 
         if (apiRouteRepository.existsByOrganizationIdAndRouteId(
                 organization.getId(), request.getRouteId())) {
-            throw new ApiException(HttpStatus.CONFLICT,
-                    "Route ID already exists for this organization");
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Route ID already exists for this organization"
+            );
         }
 
         ApiRoute route = new ApiRoute();
         route.setOrganization(organization);
         route.setConfigurationVersion(1L);
         route.setCreatedAt(LocalDateTime.now());
+
         apply(route, request);
         apiRouteRepository.save(route);
 
         saveVersion(route, "CREATED");
 
-        auditService.record(organization, "CREATE_ROUTE",
-                "API_ROUTE", route.getRouteId(), startedAt,
-                "Route configuration version 1 created");
+        auditService.record(
+                organization,
+                "CREATE_ROUTE",
+                "API_ROUTE",
+                route.getRouteId(),
+                startedAt,
+                "Route configuration version 1 created"
+        );
+
+        configurationEventService.publish(
+                "CREATED",
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
+        );
 
         return RouteResponse.from(route);
     }
@@ -86,13 +109,19 @@ public class RouteService {
     @Transactional(readOnly = true)
     public List<RouteResponse> findAllForTenant() {
         Organization organization = tenantContext.getOrganization();
-        return toResponses(apiRouteRepository.findAllByOrganizationId(organization.getId()));
+
+        return toResponses(
+                apiRouteRepository.findAllByOrganizationId(organization.getId())
+        );
     }
 
     @Transactional(readOnly = true)
     public RouteResponse findById(Long id) {
         Organization organization = tenantContext.getOrganization();
-        return RouteResponse.from(getOwnedRoute(id, organization.getId()));
+
+        return RouteResponse.from(
+                getOwnedRoute(id, organization.getId())
+        );
     }
 
     @Transactional
@@ -103,20 +132,38 @@ public class RouteService {
         ApiRoute route = getOwnedRoute(id, organization.getId());
 
         if (!route.getRouteId().equals(request.getRouteId())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "routeId cannot be changed");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "routeId cannot be changed"
+            );
         }
 
         validate(request, organization);
 
-        route.setConfigurationVersion(route.getConfigurationVersion() + 1);
+        route.setConfigurationVersion(
+                route.getConfigurationVersion() + 1
+        );
 
         apply(route, request);
 
         saveVersion(route, "UPDATED");
 
-        auditService.record(organization, "UPDATE_ROUTE", "API_ROUTE",
-                route.getRouteId(), startedAt, "Route configuration version " +
-                        route.getConfigurationVersion() + " created");
+        auditService.record(
+                organization,
+                "UPDATE_ROUTE",
+                "API_ROUTE",
+                route.getRouteId(),
+                startedAt,
+                "Route configuration version " +
+                        route.getConfigurationVersion() + " created"
+        );
+
+        configurationEventService.publish(
+                "UPDATED",
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
+        );
 
         return RouteResponse.from(route);
     }
@@ -127,17 +174,37 @@ public class RouteService {
 
         Organization organization = tenantContext.getOrganization();
         ApiRoute route = getOwnedRoute(id, organization.getId());
+
         route.setActive(request.getActive());
-        route.setConfigurationVersion(route.getConfigurationVersion() + 1);
+        route.setConfigurationVersion(
+                route.getConfigurationVersion() + 1
+        );
         route.setUpdatedAt(LocalDateTime.now());
 
-        String changeType = request.getActive() ? "ACTIVATED" : "DEACTIVATED";
-        String action = request.getActive() ? "ACTIVATE_ROUTE" : "DEACTIVATE_ROUTE";
+        String changeType = request.getActive()
+                ? "ACTIVATED" : "DEACTIVATED";
+
+        String action = request.getActive()
+                ? "ACTIVATE_ROUTE" : "DEACTIVATE_ROUTE";
 
         saveVersion(route, changeType);
 
-        auditService.record(organization, action, "API_ROUTE", route.getRouteId(), startedAt,
-                "Route configuration version " + route.getConfigurationVersion() + " created");
+        auditService.record(
+                organization,
+                action,
+                "API_ROUTE",
+                route.getRouteId(),
+                startedAt,
+                "Route configuration version " +
+                        route.getConfigurationVersion() + " created"
+        );
+
+        configurationEventService.publish(
+                changeType,
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
+        );
 
         return RouteResponse.from(route);
     }
@@ -148,13 +215,30 @@ public class RouteService {
 
         Organization organization = tenantContext.getOrganization();
         ApiRoute route = getOwnedRoute(id, organization.getId());
-        route.setConfigurationVersion(route.getConfigurationVersion() + 1);
+
+        route.setConfigurationVersion(
+                route.getConfigurationVersion() + 1
+        );
         route.setUpdatedAt(LocalDateTime.now());
 
         saveVersion(route, "DELETED");
 
-        auditService.record(organization, "DELETE_ROUTE", "API_ROUTE", route.getRouteId(), startedAt,
-                "Final configuration saved as version " + route.getConfigurationVersion());
+        auditService.record(
+                organization,
+                "DELETE_ROUTE",
+                "API_ROUTE",
+                route.getRouteId(),
+                startedAt,
+                "Final configuration saved as version " +
+                        route.getConfigurationVersion()
+        );
+
+        configurationEventService.publish(
+                "DELETED",
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
+        );
 
         apiRouteRepository.delete(route);
     }
@@ -164,9 +248,12 @@ public class RouteService {
         Organization organization = tenantContext.getOrganization();
 
         List<RouteVersionResponse> response = new ArrayList<>();
-        List<RouteConfigurationVersion> versions = versionRepository
-                .findAllByOrganizationIdAndRouteIdOrderByVersionNumberDesc(
-                        organization.getId(), routeId);
+
+        List<RouteConfigurationVersion> versions =
+                versionRepository
+                        .findAllByOrganizationIdAndRouteIdOrderByVersionNumberDesc(
+                                organization.getId(), routeId
+                        );
 
         for (RouteConfigurationVersion version : versions) {
             response.add(RouteVersionResponse.from(version));
@@ -175,16 +262,23 @@ public class RouteService {
         return response;
     }
 
-    // Gateway methods
     @Transactional(readOnly = true)
     public List<RouteResponse> findAllActiveForGateway() {
         return toResponses(
-                apiRouteRepository.findAllByActiveTrueAndOrganizationStatus(OrganizationStatus.ACTIVE));
+                apiRouteRepository
+                        .findAllByActiveTrueAndOrganizationStatus(
+                                OrganizationStatus.ACTIVE
+                        )
+        );
     }
 
     private ApiRoute getOwnedRoute(Long id, Long organizationId) {
-        return apiRouteRepository.findByIdAndOrganizationId(id, organizationId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Route not found"));
+        return apiRouteRepository
+                .findByIdAndOrganizationId(id, organizationId)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "Route not found"
+                ));
     }
 
     private void apply(ApiRoute route, RouteRequest request) {
@@ -198,19 +292,27 @@ public class RouteService {
         route.setIdempotencyEnabled(request.isIdempotencyEnabled());
         route.setActive(request.isActive());
         route.setUpdatedAt(LocalDateTime.now());
-        route.setAllowedMethods(normalizeMethods(request.getAllowedMethods()));
+        route.setAllowedMethods(
+                normalizeMethods(request.getAllowedMethods())
+        );
 
         route.getHeaderRules().clear();
 
         for (HeaderRuleRequest ruleRequest : request.getHeaderRules()) {
             RouteHeaderRule rule = new RouteHeaderRule();
+
             rule.setRoute(route);
-            rule.setDirection(ruleRequest.getDirection().toUpperCase(Locale.ENGLISH));
-            rule.setAction(ruleRequest.getAction().toUpperCase(Locale.ENGLISH));
+            rule.setDirection(
+                    ruleRequest.getDirection().toUpperCase(Locale.ENGLISH)
+            );
+            rule.setAction(
+                    ruleRequest.getAction().toUpperCase(Locale.ENGLISH)
+            );
             rule.setHeaderName(ruleRequest.getHeaderName());
             rule.setHeaderValue(ruleRequest.getHeaderValue());
             rule.setCreatedAt(LocalDateTime.now());
             rule.setUpdatedAt(LocalDateTime.now());
+
             route.getHeaderRules().add(rule);
         }
     }
@@ -219,47 +321,67 @@ public class RouteService {
         String tenantPrefix = "/" + organization.getSlug() + "/";
 
         if (!request.getPathPattern().startsWith(tenantPrefix)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "pathPattern must start with the tenant prefix " + tenantPrefix);
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "pathPattern must start with the tenant prefix " +
+                            tenantPrefix
+            );
         }
 
         if (!request.getTargetPathPrefix().startsWith("/")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "targetPathPrefix must start with /");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "targetPathPrefix must start with /"
+            );
         }
 
         try {
             URI uri = URI.create(request.getTargetBaseUrl());
 
-            if (!"http".equalsIgnoreCase(uri.getScheme())
-                    && !"https".equalsIgnoreCase(uri.getScheme())) {
+            if (!"http".equalsIgnoreCase(uri.getScheme()) &&
+                    !"https".equalsIgnoreCase(uri.getScheme())) {
                 throw new IllegalArgumentException();
             }
+
         } catch (IllegalArgumentException exception) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "targetBaseUrl must be a valid HTTP or HTTPS URL");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "targetBaseUrl must be a valid HTTP or HTTPS URL"
+            );
         }
 
         normalizeMethods(request.getAllowedMethods());
 
         for (HeaderRuleRequest rule : request.getHeaderRules()) {
-            String direction = rule.getDirection().toUpperCase(Locale.ENGLISH);
-            String action = rule.getAction().toUpperCase(Locale.ENGLISH);
+            String direction =
+                    rule.getDirection().toUpperCase(Locale.ENGLISH);
 
-            if (!"REQUEST".equals(direction) && !"RESPONSE".equals(direction)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "Header direction must be REQUEST or RESPONSE");
+            String action =
+                    rule.getAction().toUpperCase(Locale.ENGLISH);
+
+            if (!"REQUEST".equals(direction) &&
+                    !"RESPONSE".equals(direction)) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Header direction must be REQUEST or RESPONSE"
+                );
             }
 
-            if (!"ADD".equals(action) && !"REMOVE".equals(action)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "Header action must be ADD or REMOVE");
+            if (!"ADD".equals(action) &&
+                    !"REMOVE".equals(action)) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Header action must be ADD or REMOVE"
+                );
             }
 
-            if ("ADD".equals(action)
-                    && (rule.getHeaderValue() == null || rule.getHeaderValue().trim().isEmpty())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "ADD header rules require headerValue");
+            if ("ADD".equals(action) &&
+                    (rule.getHeaderValue() == null ||
+                            rule.getHeaderValue().trim().isEmpty())) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "ADD header rules require headerValue"
+                );
             }
         }
     }
@@ -273,8 +395,10 @@ public class RouteService {
             try {
                 HttpMethod.valueOf(value);
             } catch (IllegalArgumentException exception) {
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "Unsupported HTTP method: " + method);
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Unsupported HTTP method: " + method
+                );
             }
 
             normalized.add(value);
@@ -284,13 +408,20 @@ public class RouteService {
     }
 
     private void saveVersion(ApiRoute route, String changeType) {
-        RouteConfigurationVersion version = new RouteConfigurationVersion();
+        RouteConfigurationVersion version =
+                new RouteConfigurationVersion();
+
         version.setOrganization(route.getOrganization());
         version.setRouteId(route.getRouteId());
         version.setVersionNumber(route.getConfigurationVersion());
         version.setChangeType(changeType);
+
         version.setConfigurationSnapshot(
-                objectMapper.writeValueAsString(RouteResponse.from(route)));
+                objectMapper.writeValueAsString(
+                        RouteResponse.from(route)
+                )
+        );
+
         version.setCreatedAt(LocalDateTime.now());
 
         versionRepository.save(version);
@@ -312,8 +443,11 @@ public class RouteService {
 
         List<AuditRecordResponse> response = new ArrayList<>();
 
-        List<ControlPlaneAuditRecord> records = auditRecordRepository
-                .findAllByOrganizationIdOrderByCreatedAtDesc(organization.getId());
+        List<ControlPlaneAuditRecord> records =
+                auditRecordRepository
+                        .findAllByOrganizationIdOrderByCreatedAtDesc(
+                                organization.getId()
+                        );
 
         for (ControlPlaneAuditRecord record : records) {
             response.add(AuditRecordResponse.from(record));
