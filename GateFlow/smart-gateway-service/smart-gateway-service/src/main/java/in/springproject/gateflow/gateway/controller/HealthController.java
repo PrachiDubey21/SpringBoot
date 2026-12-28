@@ -15,10 +15,8 @@ public class HealthController {
     private String serviceName;
     private String serviceDescription;
 
-    public HealthController(
-            @Value("${info.app.name}") String serviceName,
-            @Value("${info.app.description}") String serviceDescription) {
-
+    public HealthController(@Value("${info.app.name}") String serviceName,
+                            @Value("${info.app.description}") String serviceDescription) {
         this.serviceName = serviceName;
         this.serviceDescription = serviceDescription;
     }
@@ -26,7 +24,6 @@ public class HealthController {
     @GetMapping
     public ResponseEntity<HealthResponse> health() {
         return ResponseEntity.ok(
-                new HealthResponse(serviceName, serviceDescription, "UP")
-        );
+                new HealthResponse(serviceName, serviceDescription, "UP"));
     }
 }

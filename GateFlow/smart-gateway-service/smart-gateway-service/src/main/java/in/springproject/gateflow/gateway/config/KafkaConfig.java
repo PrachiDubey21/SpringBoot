@@ -17,10 +17,6 @@ public class KafkaConfig {
     public NewTopic gatewayConfigurationTopic(
             @Value("${gateway.kafka.configuration-topic}") String topic) {
 
-        return TopicBuilder
-                .name(topic)
-                .partitions(1)
-                .replicas(1)
-                .build();
+        return TopicBuilder.name(topic).partitions(1).replicas(1).build();
     }
 }

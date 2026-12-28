@@ -1,4 +1,3 @@
-
 package in.springproject.gateflow.gateway.dto;
 
 import lombok.Getter;

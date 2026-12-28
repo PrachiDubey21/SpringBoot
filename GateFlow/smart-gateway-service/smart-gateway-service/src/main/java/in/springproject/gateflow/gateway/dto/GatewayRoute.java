@@ -27,10 +27,8 @@ public class GatewayRoute {
     private boolean idempotencyEnabled;
     private boolean active;
     private Long configurationVersion;
-
     private Set<String> allowedMethods = new HashSet<String>();
     private List<HeaderRule> headerRules = new ArrayList<HeaderRule>();
-
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
