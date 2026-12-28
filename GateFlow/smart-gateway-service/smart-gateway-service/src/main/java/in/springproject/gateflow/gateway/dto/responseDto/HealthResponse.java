@@ -1,4 +1,4 @@
-package 	in.springproject.gateflow.dto.responseDto;
+package in.springproject.gateflow.gateway.dto.responseDto;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

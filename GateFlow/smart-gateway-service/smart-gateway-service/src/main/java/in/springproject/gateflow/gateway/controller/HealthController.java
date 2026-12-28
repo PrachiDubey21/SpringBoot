@@ -1,6 +1,7 @@
-package in.springproject.gateflow.controller;
+package in.springproject.gateflow.gateway.controller;
 
-import in.springproject.gateflow.dto.responseDto.HealthResponse;
+import in.springproject.gateflow.gateway.dto.responseDto.HealthResponse;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,8 +15,10 @@ public class HealthController {
     private String serviceName;
     private String serviceDescription;
 
-    public HealthController(@Value("${info.app.name}") String serviceName,
-                            @Value("${info.app.description}") String serviceDescription) {
+    public HealthController(
+            @Value("${info.app.name}") String serviceName,
+            @Value("${info.app.description}") String serviceDescription) {
+
         this.serviceName = serviceName;
         this.serviceDescription = serviceDescription;
     }
@@ -23,6 +26,7 @@ public class HealthController {
     @GetMapping
     public ResponseEntity<HealthResponse> health() {
         return ResponseEntity.ok(
-                new HealthResponse(serviceName, serviceDescription, "UP"));
+                new HealthResponse(serviceName, serviceDescription, "UP")
+        );
     }
 }
